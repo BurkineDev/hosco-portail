@@ -118,11 +118,11 @@ test('6. un autre patient ne peut pas accéder au document, même via l’URL ou
   await uiLogin(page, email, newPassword);
   const docs = await (await page.request.get('/api/me/documents')).json();
   const docId = docs.find((d: { title: string }) => d.title === 'Compte rendu de cardiologie (test)').id;
-  const link = await (await page.request.post(`/api/me/documents/${docId}/link`, { headers: { Origin: 'http://localhost:4200' } })).json();
+  const link = await (await page.request.post(`/api/me/documents/${docId}/link`, { headers: { Origin: (process.env.BASE_URL ?? 'http://localhost:4200') } })).json();
   await logout(page);
 
   await uiLogin(page, 'moussa.ilboudo@demo.hosco.bf', PASSWORD);
-  expect((await page.request.post(`/api/me/documents/${docId}/link`, { headers: { Origin: 'http://localhost:4200' } })).status()).toBe(404);
+  expect((await page.request.post(`/api/me/documents/${docId}/link`, { headers: { Origin: (process.env.BASE_URL ?? 'http://localhost:4200') } })).status()).toBe(404);
   expect((await page.request.get(link.url)).status()).toBe(404);
   await page.goto('/espace-patient/documents');
   await expect(page.getByText('Compte rendu de cardiologie (test)')).toHaveCount(0);

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { config } from '../config.js';
 import { encryptBuffer, decryptBuffer } from './crypto.js';
+import { pool } from '../db/client.js';
 
 export interface StorageDriver {
   put(key: string, data: Buffer): Promise<void>;
@@ -51,5 +52,22 @@ class R2Storage implements StorageDriver {
   }
 }
 
+/** Fichiers chiffrés stockés dans PostgreSQL — démonstration sur disque éphémère. R2 recommandé en production. */
+class DatabaseStorage implements StorageDriver {
+  async put(key: string, data: Buffer) {
+    await pool.query('INSERT INTO file_blobs(key, data) VALUES ($1, $2)', [key, encryptBuffer(data)]);
+  }
+  async get(key: string) {
+    const r = await pool.query('SELECT data FROM file_blobs WHERE key = $1', [key]);
+    if (!r.rows[0]) throw new Error('Fichier introuvable');
+    return decryptBuffer(r.rows[0].data);
+  }
+  async remove(key: string) {
+    await pool.query('DELETE FROM file_blobs WHERE key = $1', [key]);
+  }
+}
+
 export const storage: StorageDriver =
-  config.STORAGE_DRIVER === 'r2' ? new R2Storage() : new LocalStorage(path.resolve(config.STORAGE_LOCAL_DIR));
+  config.STORAGE_DRIVER === 'r2' ? new R2Storage()
+  : config.STORAGE_DRIVER === 'database' ? new DatabaseStorage()
+  : new LocalStorage(path.resolve(config.STORAGE_LOCAL_DIR));

@@ -10,7 +10,7 @@ const schema = z.object({
   AUTH_SECRET: z.string().min(32, 'AUTH_SECRET doit faire au moins 32 caractères'),
   // Clé AES-256 (32 octets en base64) pour chiffrer les champs et fichiers médicaux au repos
   DATA_ENCRYPTION_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'DATA_ENCRYPTION_KEY : 32 octets en base64'),
-  STORAGE_DRIVER: z.enum(['local', 'r2']).default('local'),
+  STORAGE_DRIVER: z.enum(['local', 'r2', 'database']).default('local'),
   STORAGE_LOCAL_DIR: z.string().default('./storage'),
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY: z.string().optional(),
@@ -20,6 +20,8 @@ const schema = z.object({
   MAIL_FROM: z.string().default('HOSCO Portail <no-reply@saintcamillebf.net>'),
   RESEND_API_KEY: z.string().optional(),
   // Environnement de démonstration : expose la boîte mail de test et les comptes de démo
+  // Dossier du build Angular à servir sur la même origine (déploiement en un seul service)
+  WEB_DIST: z.string().optional(),
   DEMO_MODE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   MAX_UPLOAD_MB: z.coerce.number().default(20),
   DOWNLOAD_LINK_TTL_SECONDS: z.coerce.number().default(300),

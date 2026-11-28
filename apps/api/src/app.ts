@@ -1,4 +1,5 @@
 import express from 'express';
+import path from 'node:path';
 import helmet from 'helmet';
 import cors from 'cors';
 import { pinoHttp } from 'pino-http';
@@ -22,10 +23,9 @@ export function createApp() {
   app.disable('x-powered-by');
   app.set('trust proxy', Number(process.env.TRUST_PROXY ?? (config.NODE_ENV === 'production' ? 1 : 0)));
 
-  app.use(helmet({
-    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
-    hsts: config.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
-  }));
+  const hsts = config.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false;
+  // API : politique la plus stricte (aucun contenu actif)
+  app.use('/api', helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }, hsts }));
   app.use(cors({ origin: [config.APP_URL], credentials: true }));
   app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/api/health' }, serializers: { req: (r) => ({ method: r.method, url: r.url?.split('?')[0] }), res: (r) => ({ statusCode: r.statusCode }) } }));
 
@@ -63,6 +63,21 @@ export function createApp() {
   }
 
   app.use('/api', (_req, _res, next) => next(notFound()));
+
+  if (config.WEB_DIST) {
+    // Site Angular servi sur la même origine (cookies SameSite=Lax sans configuration inter-domaines)
+    const dist = path.resolve(config.WEB_DIST);
+    app.use(helmet({
+      hsts,
+      contentSecurityPolicy: { useDefaults: false, directives: {
+        defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:'], connectSrc: ["'self'"],
+        frameAncestors: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"], objectSrc: ["'none'"],
+      } },
+    }));
+    app.use(express.static(dist, { index: false, maxAge: '7d', setHeaders: (res, file) => { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
+    app.get('/{*splat}', (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(dist, 'index.html')); });
+  }
   app.use(errorHandler);
   return app;
 }
