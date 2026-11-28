@@ -16,6 +16,14 @@ test('le site public reprend la charte et mène à l’espace patient', async ({
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Des soins de qualité pour votre santé');
   await expect(page.getByRole('img', { name: 'Hôpital Saint Camille de Ouagadougou' }).first()).toBeVisible();
+  // Régression visuelle : la feuille de style globale doit être appliquée (bouton rouge, sans soulignement)
+  const btn = page.getByRole('link', { name: 'Espace patient', exact: true }).first();
+  await expect(btn).toHaveCSS('background-color', 'rgb(217, 0, 0)');
+  await expect(btn).toHaveCSS('text-decoration-line', 'none');
+  const cspErrors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy/.test(m.text())) cspErrors.push(m.text()); });
+  await page.reload();
+  expect(cspErrors).toEqual([]);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious').map((v) => v.id)).toEqual([]);
   await page.getByRole('link', { name: 'Espace patient', exact: true }).first().click();

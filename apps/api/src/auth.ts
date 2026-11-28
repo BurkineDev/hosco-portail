@@ -3,7 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins';
 import { APIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
-import { config } from './config.js';
+import { allowedOrigins, config } from './config.js';
 import { db, schema } from './db/client.js';
 import { sendMail, mailTemplates } from './lib/mailer.js';
 
@@ -16,7 +16,7 @@ export const auth = betterAuth({
   baseURL: config.API_URL,
   basePath: '/api/auth',
   secret: config.AUTH_SECRET,
-  trustedOrigins: [config.APP_URL],
+  trustedOrigins: allowedOrigins,
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {

@@ -7,6 +7,8 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   APP_URL: z.string().url().default('http://localhost:4200'),
   API_URL: z.string().url().default('http://localhost:3000'),
+  // Origines supplémentaires autorisées (ex. frontend de test sur Vercel), séparées par des virgules
+  TRUSTED_ORIGINS: z.string().default(''),
   AUTH_SECRET: z.string().min(32, 'AUTH_SECRET doit faire au moins 32 caractères'),
   // Clé AES-256 (32 octets en base64) pour chiffrer les champs et fichiers médicaux au repos
   DATA_ENCRYPTION_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'DATA_ENCRYPTION_KEY : 32 octets en base64'),
@@ -34,6 +36,7 @@ if (!parsed.success) {
   process.exit(1);
 }
 export const config = parsed.data;
+export const allowedOrigins = [new URL(config.APP_URL).origin, ...config.TRUSTED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean).map((o) => new URL(o).origin)];
 
 if (config.NODE_ENV === 'production' && config.DEMO_MODE && !process.env.ALLOW_DEMO_IN_PRODUCTION) {
   console.error('DEMO_MODE est interdit en production.');

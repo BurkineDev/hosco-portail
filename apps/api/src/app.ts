@@ -5,7 +5,7 @@ import cors from 'cors';
 import { pinoHttp } from 'pino-http';
 import rateLimit from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
-import { config } from './config.js';
+import { allowedOrigins, config } from './config.js';
 import { auth } from './auth.js';
 import { pool } from './db/client.js';
 import { logger } from './lib/logger.js';
@@ -26,7 +26,7 @@ export function createApp() {
   const hsts = config.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false;
   // API : politique la plus stricte (aucun contenu actif)
   app.use('/api', helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }, hsts }));
-  app.use(cors({ origin: [config.APP_URL], credentials: true }));
+  app.use(cors({ origin: allowedOrigins, credentials: true }));
   app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/api/health' }, serializers: { req: (r) => ({ method: r.method, url: r.url?.split('?')[0] }), res: (r) => ({ statusCode: r.statusCode }) } }));
 
   // Better Auth doit recevoir le corps brut : monté AVANT express.json()
@@ -39,7 +39,7 @@ export function createApp() {
   app.use('/api', (req, _res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
     const origin = req.get('origin');
-    if (origin && origin !== new URL(config.APP_URL).origin) return next(forbidden('Origine non autorisée'));
+    if (origin && !allowedOrigins.includes(origin)) return next(forbidden('Origine non autorisée'));
     next();
   });
 
