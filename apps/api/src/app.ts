@@ -5,7 +5,7 @@ import cors from 'cors';
 import { pinoHttp } from 'pino-http';
 import rateLimit from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
-import { allowedOrigins, config } from './config.js';
+import { allowedOrigins, config, isAllowedOrigin } from './config.js';
 import { auth } from './auth.js';
 import { pool } from './db/client.js';
 import { logger } from './lib/logger.js';
@@ -39,7 +39,7 @@ export function createApp() {
   app.use('/api', (req, _res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
     const origin = req.get('origin');
-    if (origin && !allowedOrigins.includes(origin)) return next(forbidden('Origine non autorisée'));
+    if (origin && !isAllowedOrigin(origin)) return next(forbidden('Origine non autorisée'));
     next();
   });
 

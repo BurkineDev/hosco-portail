@@ -36,7 +36,12 @@ if (!parsed.success) {
   process.exit(1);
 }
 export const config = parsed.data;
-export const allowedOrigins = [new URL(config.APP_URL).origin, ...config.TRUSTED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean).map((o) => new URL(o).origin)];
+const extra = config.TRUSTED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);
+const exact = [new URL(config.APP_URL).origin, ...extra.filter((o) => !o.includes('*')).map((o) => new URL(o).origin)];
+// Motifs limités à un seul segment de sous-domaine (ex. https://hosco-portail-*-burkinedevs-projects.vercel.app)
+const patterns = extra.filter((o) => o.includes('*')).map((o) => new RegExp('^' + o.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9-]+') + '$'));
+export const isAllowedOrigin = (origin: string) => exact.includes(origin) || patterns.some((r) => r.test(origin));
+export const allowedOrigins = (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => cb(null, !origin || isAllowedOrigin(origin));
 
 if (config.NODE_ENV === 'production' && config.DEMO_MODE && !process.env.ALLOW_DEMO_IN_PRODUCTION) {
   console.error('DEMO_MODE est interdit en production.');
