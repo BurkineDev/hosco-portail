@@ -8,7 +8,7 @@ import { config } from './config.js';
 import { auth } from './auth.js';
 import { pool } from './db/client.js';
 import { logger } from './lib/logger.js';
-import { errorHandler, notFound } from './lib/errors.js';
+import { errorHandler, forbidden, notFound } from './lib/errors.js';
 import { devOutbox } from './lib/mailer.js';
 import { activationRouter } from './modules/activation.js';
 import { bookingRouter } from './modules/booking.js';
@@ -35,11 +35,20 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', rateLimit({ windowMs: 60_000, limit: Number(process.env.API_RATE_LIMIT ?? 300), standardHeaders: 'draft-8', legacyHeaders: false }));
   app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  // Défense CSRF en profondeur (en plus des cookies SameSite=Lax) : toute écriture doit venir de l'application.
+  app.use('/api', (req, _res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    const origin = req.get('origin');
+    if (origin && origin !== new URL(config.APP_URL).origin) return next(forbidden('Origine non autorisée'));
+    next();
+  });
 
   app.get('/api/health', async (_req, res) => {
     await pool.query('SELECT 1');
     res.json({ ok: true });
   });
+
+  app.get('/api/public-config', (_req, res) => res.json({ demoMode: config.DEMO_MODE }));
 
   app.use('/api/activation', activationRouter);
   app.use('/api/booking', bookingRouter);

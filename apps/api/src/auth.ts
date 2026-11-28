@@ -9,6 +9,7 @@ import { sendMail, mailTemplates } from './lib/mailer.js';
 
 const isProd = config.NODE_ENV === 'production';
 const signInMax = Number(process.env.AUTH_SIGNIN_MAX ?? 5);
+const otpMax = Number(process.env.AUTH_OTP_MAX ?? 3);
 
 export const auth = betterAuth({
   appName: 'HOSCO Portail',
@@ -64,8 +65,8 @@ export const auth = betterAuth({
     customRules: {
       '/sign-in/email': { window: 15 * 60, max: signInMax },
       '/request-password-reset': { window: 15 * 60, max: 3 },
-      '/two-factor/send-otp': { window: 5 * 60, max: 3 },
-      '/two-factor/verify-otp': { window: 5 * 60, max: 5 },
+      '/two-factor/send-otp': { window: 5 * 60, max: otpMax },
+      '/two-factor/verify-otp': { window: 5 * 60, max: otpMax + 2 },
     },
   },
   databaseHooks: {
