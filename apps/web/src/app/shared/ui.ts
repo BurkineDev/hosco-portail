@@ -3,6 +3,7 @@ import { Component, input, output } from '@angular/core';
 /** États de chargement / erreur / vide réutilisables. */
 @Component({
   selector: 'app-state',
+  styles: `:host { display: flex; flex-direction: column; gap: 20px; }`,
   template: `
 @if (loading()) {
   <div class="stack" aria-busy="true" aria-live="polite"><span class="sr-only">Chargement…</span>

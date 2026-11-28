@@ -117,3 +117,14 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; min-width
 .bubble.mine { align-self: flex-end; background: var(--bordeaux); color: #fff; }
 .bubble .meta { font-size: 12px; font-weight: 700; opacity: .85; }
 .demo-banner { background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 600; text-align: center; padding: 6px 12px; }
+
+/* Smartphones : navigation compacte sur deux colonnes, contenu visible plus tôt */
+@media (max-width: 700px) {
+  .app-body { padding: 12px; gap: 14px; }
+  .side-nav { padding: 8px; display: grid; grid-template-columns: 1fr 1fr; }
+  .side-nav a { min-height: 44px; padding: 8px 10px; font-size: 13px; }
+  .side-nav > :not(a) { grid-column: 1 / -1; }
+  .page-title { font-size: 23px; }
+  .card { padding: 18px; }
+  .app-header .inner { padding: 8px 12px; }
+}

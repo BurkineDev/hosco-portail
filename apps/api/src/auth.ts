@@ -8,8 +8,8 @@ import { db, schema } from './db/client.js';
 import { sendMail, mailTemplates } from './lib/mailer.js';
 
 const isProd = config.NODE_ENV === 'production';
-const signInMax = Number(process.env.AUTH_SIGNIN_MAX ?? 5);
-const otpMax = Number(process.env.AUTH_OTP_MAX ?? 3);
+const signInMax = Number(process.env.AUTH_SIGNIN_MAX ?? 10);
+const otpMax = Number(process.env.AUTH_OTP_MAX ?? 10);
 
 export const auth = betterAuth({
   appName: 'HOSCO Portail',

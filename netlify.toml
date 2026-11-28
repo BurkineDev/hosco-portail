@@ -1,0 +1,26 @@
+# Frontend Angular (préproduction). L'API est servie sous /api via proxy : même origine, cookies SameSite=Lax.
+[build]
+  base = "apps/web"
+  command = "npm ci && npm run build"
+  publish = "dist/web/browser"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://hosco-api-preprod.onrender.com/api/:splat"   # ← URL de l'API Render
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"

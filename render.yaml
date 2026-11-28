@@ -1,0 +1,44 @@
+# Blueprint Render — API de préproduction. Les secrets sont saisis dans le tableau de bord (sync: false).
+services:
+  - type: web
+    name: hosco-api-preprod
+    runtime: node
+    rootDir: apps/api
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    preDeployCommand: npm run db:migrate:prod
+    startCommand: node dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: STORAGE_DRIVER
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY
+        sync: false
+      - key: R2_SECRET_KEY
+        sync: false
+      - key: R2_BUCKET
+        value: hosco-documents-preprod
+      - key: MAIL_DRIVER
+        value: outbox
+      # Préproduction de démonstration uniquement (données fictives) :
+      - key: DEMO_MODE
+        value: "true"
+      - key: ALLOW_DEMO_IN_PRODUCTION
+        value: "preprod-only"

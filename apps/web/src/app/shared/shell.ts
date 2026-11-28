@@ -40,7 +40,8 @@ export interface NavItem { label: string; path: string; exact?: boolean; badge?:
 </div>`,
   styles: `
 .logo { height: 40px; width: auto; }
-.who { line-height: 1.2; } .name { font-weight: 700; font-size: 14px; color: inherit; } .sub { font-size: 12px; opacity: .8; }
+.who { line-height: 1.2; } .name { font-weight: 700; font-size: 14px; color: inherit; } .sub { font-size: 12px; color: var(--text); }
+.app-header.dark .sub { color: #dadada; }
 .app-header.dark .name { color: #fff; }
 .app-header.dark .btn-outline { background: transparent; color: #fff; border-color: #fff; }`,
 })

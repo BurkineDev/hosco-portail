@@ -19,7 +19,6 @@ import { RouterLink } from '@angular/router';
       <a routerLink="/" fragment="accueil">ACCUEIL</a>
       <a routerLink="/" fragment="apropos">A PROPOS DE NOUS</a>
       <a routerLink="/" fragment="services">NOS SERVICES</a>
-      <a routerLink="/" fragment="espace-patient">ESPACE PATIENT</a>
       <a routerLink="/" fragment="contact">CONTACTEZ NOUS</a>
     </nav>
     <a class="btn btn-primary" routerLink="/connexion">Espace patient</a>
@@ -32,7 +31,7 @@ import { RouterLink } from '@angular/router';
 .site-header { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.07); position: sticky; top: 0; z-index: 20; }
 .head-inner { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; justify-content: space-between; padding-top: 12px; padding-bottom: 12px; }
 .logo { height: 52px; width: auto; }
-.nav { display: flex; flex-wrap: wrap; gap: 4px 26px; font-weight: 700; font-size: 14px; letter-spacing: .02em; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 700; font-size: 14px; letter-spacing: .02em; }
 .nav a { color: var(--ink); text-decoration: none; padding: 10px 0; }
 .nav a:hover { color: var(--red); }
 .menu-btn { display: none; min-height: 44px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; font-weight: 700; }

@@ -153,7 +153,7 @@ export async function seedDemo(opts: { log?: (m: string) => void } = {}) {
   log('Code d’invitation de démo (Fatimata Sanou, née le 1981-11-20, IPP-000003) : HOSCO-DEMO-2026');
 }
 
-if (process.argv[1]?.endsWith('seed.ts')) {
+if (/seed\.(ts|js)$/.test(process.argv[1] ?? '')) {
   await migrate(config.DATABASE_URL);
   await seedDemo();
   await pool.end();

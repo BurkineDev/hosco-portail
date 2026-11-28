@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
+import { AuthService } from '../core/auth';
 import { DateTimePipe, XofPipe, APPOINTMENT_STATUS, CATEGORY } from '../core/format';
 import { Shell, NavItem } from '../shared/shell';
 import { StateView, Badge } from '../shared/ui';
@@ -45,7 +46,7 @@ export class PatientShell {
   imports: [RouterLink, DateTimePipe, XofPipe, StateView],
   template: `
 <div class="row between">
-  <div><h1 class="page-title">Bonjour</h1><p>Voici un aperçu de votre parcours de soins.</p></div>
+  <div><h1 class="page-title">Bonjour {{ firstName() }}</h1><p>Voici un aperçu de votre parcours de soins.</p></div>
   <a class="btn btn-primary" routerLink="rendez-vous">Prendre rendez-vous</a>
 </div>
 <app-state [loading]="d.loading()" [error]="d.error()" (retry)="d.reload()">
@@ -103,6 +104,8 @@ export class PatientShell {
 })
 export class PatientDashboard {
   private api = inject(Api);
+  private auth = inject(AuthService);
+  readonly firstName = computed(() => (this.auth.user()?.name ?? '').split(' ')[0]);
   readonly d = resource(() => this.api.get<Dashboard>('/me/dashboard'));
   readonly dlError = signal('');
   statusLabel = (s: string) => APPOINTMENT_STATUS[s]?.label ?? s;
