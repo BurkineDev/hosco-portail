@@ -7,8 +7,12 @@ import { RouterLink } from '@angular/router';
   template: `
 <div class="topbar">
   <div class="container topbar-inner">
-    <div class="row gap"><strong>Urgences 24h/24 : 25 36 12 32</strong><span>(+226) 25 36 15 64</span><span>contact&#64;saintcamillebf.net</span></div>
-    <span>Secteur 23, 23 Ave Babanguida, Ouagadougou</span>
+    <ul class="info">
+      <li class="urgent"><span class="lbl">Urgences 24h/24</span> <a href="tel:+22625361232">25 36 12 32</a></li>
+      <li><span class="lbl">Standard</span> <a href="tel:+22625361564">(+226) 25 36 15 64</a></li>
+      <li class="email"><a href="mailto:contact@saintcamillebf.net">contact&#64;saintcamillebf.net</a></li>
+    </ul>
+    <span class="address">Secteur 23, 23 Ave Babanguida, Ouagadougou</span>
   </div>
 </div>
 <header class="site-header">
@@ -29,8 +33,14 @@ import { RouterLink } from '@angular/router';
 </header>`,
   styles: `
 .topbar { background: var(--bordeaux); color: #fff; font-size: 13px; }
-.topbar-inner { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; padding-top: 8px; padding-bottom: 8px; }
-.gap { gap: 6px 24px; }
+.topbar a { color: #fff; text-decoration: none; }
+.topbar a:hover { text-decoration: underline; }
+.topbar-inner { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; align-items: center; padding-top: 8px; padding-bottom: 8px; }
+.info { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; }
+.info li { white-space: nowrap; }
+.urgent { font-weight: 700; }
+.lbl { opacity: .9; margin-right: 4px; }
+.urgent .lbl::after, .info li:nth-child(2) .lbl::after { content: ' :'; }
 .site-header { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.07); position: sticky; top: 0; z-index: 20; }
 .head-inner { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; justify-content: space-between; padding-top: 12px; padding-bottom: 12px; }
 .logo { height: 52px; width: auto; }
@@ -40,7 +50,26 @@ import { RouterLink } from '@angular/router';
 .nav a { color: var(--ink); text-decoration: none; padding: 10px 0; }
 .nav a:hover { color: var(--red); }
 .menu-btn { display: none; min-height: 44px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; font-weight: 700; }
+@media (max-width: 700px) {
+  /* Mobile : deux colonnes alignées (libellé / numéro), adresse et e-mail masqués */
+  .topbar-inner { padding-top: 6px; padding-bottom: 6px; }
+  .info { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; }
+  .info li { display: contents; }
+  .info .email, .address { display: none; }
+  .info .lbl { text-align: left; }
+  .urgent .lbl::after, .info li:nth-child(2) .lbl::after { content: ''; }
+  .info a { font-weight: 700; justify-self: end; font-variant-numeric: tabular-nums; }
+}
+@media (max-width: 380px) { .logo { height: 34px; } .menu-btn { padding: 6px 10px; } }
+@media (max-width: 480px) {
+  .actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .actions .btn { padding: 9px 8px; font-size: 13px; white-space: nowrap; }
+}
 @media (max-width: 900px) {
+  .head-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .head-inner > a:first-child { min-width: 0; }
+  .nav, .actions { grid-column: 1 / -1; }
+  .logo { max-width: 100%; }
   .menu-btn { display: inline-block; }
   .nav { display: none; flex-basis: 100%; flex-direction: column; }
   .nav.open { display: flex; }
