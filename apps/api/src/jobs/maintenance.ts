@@ -3,6 +3,7 @@
 // (voir docs/OPERATIONS.md) et non par l'application.
 import { db, pool, schema } from '../db/client.js';
 import { logger } from '../lib/logger.js';
+import { expireUnverifiedRequests } from '../modules/public-booking.js';
 
 async function setting(key: string, fallback: number) {
   const r = await pool.query('SELECT value FROM settings WHERE key = $1', [key]);
@@ -10,6 +11,7 @@ async function setting(key: string, fallback: number) {
 }
 
 export async function runMaintenance() {
+  await expireUnverifiedRequests();
   const notifDays = await setting('retention.notifications_days', 365);
   const sessionDays = await setting('retention.expired_sessions_days', 7);
   const r1 = await pool.query(`UPDATE prescriptions SET status = 'expired' WHERE status = 'active' AND valid_until < current_date`);

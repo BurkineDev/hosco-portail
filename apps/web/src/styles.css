@@ -106,8 +106,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; min-width
 .side-nav a.active .count { background: #fff; color: var(--red); }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--bordeaux); color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font-size: 13px; font-weight: 700; }
-.steps li { padding-top: 8px; border-top: 4px solid var(--line-strong); color: var(--muted); }
-.steps li.done { border-color: var(--red); color: var(--ink); }
+.steps li { padding-top: 8px; border: 0; border-top: 4px solid var(--line-strong); color: var(--muted); }
+.steps li.done { border-top-color: var(--red); color: var(--ink); }
 .slot { min-width: 76px; min-height: 44px; border-radius: 6px; border: 1px solid var(--line-strong); background: #fff; color: var(--ink); font-weight: 700; cursor: pointer; }
 .slot.selected { background: var(--red); border-color: var(--red); color: #fff; }
 .slot:disabled { background: var(--bg); color: #8d8c8c; text-decoration: line-through; cursor: not-allowed; }

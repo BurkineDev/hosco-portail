@@ -5,6 +5,7 @@ import { HttpError } from './errors.js';
 
 export const FEATURES = {
   online_booking: 'Prise de rendez-vous en ligne',
+  public_booking: 'Prise de rendez-vous sans compte (site public)',
   messaging: 'Messagerie sécurisée',
   pre_admission: 'Pré-admission numérique',
   email_notifications: 'Notifications par e-mail (génériques)',

@@ -24,6 +24,8 @@ const schema = z.object({
   // Environnement de démonstration : expose la boîte mail de test et les comptes de démo
   // Dossier du build Angular à servir sur la même origine (déploiement en un seul service)
   WEB_DIST: z.string().optional(),
+  // Établissement servi par le site public (prise de rendez-vous sans compte)
+  PUBLIC_ORG_SLUG: z.string().default('hosco'),
   DEMO_MODE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   MAX_UPLOAD_MB: z.coerce.number().default(20),
   DOWNLOAD_LINK_TTL_SECONDS: z.coerce.number().default(300),

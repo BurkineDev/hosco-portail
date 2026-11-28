@@ -22,3 +22,5 @@
 | D18 | Feature flags en base ; paiement en ligne, SMS, signature électronique **verrouillés** | Prérequis contractuels/réglementaires non satisfaits ; impossible à activer depuis l'interface | — |
 | D19 | Fuseau unique Africa/Ouagadougou (UTC+0) | Pas d'heure d'été ; créneaux stockés en UTC | — |
 | D20 | Limites par IP modérées (10 connexions / 15 min) | Le réseau de l'hôpital peut partager une IP publique ; verrouillage par compte assuré par le plugin double facteur | Limites très strictes (bloqueraient tout un service) |
+| D21 | Rendez-vous sans compte : dossier « provisoire » + rattachement par le secrétariat | Jamais de fusion automatique avec un dossier existant (pas d'usurpation, aucune fuite sur l'existence d'un patient) ; créneau protégé par la même contrainte d'exclusion | Création directe d'un compte ; fusion automatique par nom/date |
+| D22 | Vérification par code e-mail OU rappel téléphonique | Beaucoup de patients sans e-mail ; SMS verrouillé | Code SMS (prérequis non remplis) |

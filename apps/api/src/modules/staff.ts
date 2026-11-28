@@ -14,7 +14,7 @@ import { decryptText, encryptText, generateInvitationCode, hashSecret } from '..
 import { sendMail, mailTemplates } from '../lib/mailer.js';
 import { notifyPatient, notifyUser } from '../lib/notify.js';
 import { requireFeature } from '../lib/features.js';
-import { bookAppointment, getPractitioner, rescheduleAppointment, setAppointmentStatus } from './booking.js';
+import { bookAppointment, ensureGrant, getPractitioner, rescheduleAppointment, setAppointmentStatus } from './booking.js';
 import { createDocument, requestStaffLink, transitionDocument, upload } from './documents.js';
 
 export const staffRouter = Router();
@@ -43,11 +43,11 @@ staffRouter.get('/patients', requirePermission('patient.search'), async (req, re
     // Uniquement les patients autorisés (droit d'accès actif)
     rows = await db.selectDistinct(cols).from(schema.patients)
       .innerJoin(schema.patientAccessGrants, eq(schema.patientAccessGrants.patientId, schema.patients.id))
-      .where(and(eq(schema.patients.organizationId, a.organizationId!), eq(schema.patientAccessGrants.practitionerId, a.practitionerId!),
+      .where(and(eq(schema.patients.organizationId, a.organizationId!), eq(schema.patients.provisional, false), eq(schema.patientAccessGrants.practitionerId, a.practitionerId!),
         isNull(schema.patientAccessGrants.revokedAt), or(isNull(schema.patientAccessGrants.expiresAt), gte(schema.patientAccessGrants.expiresAt, new Date())), filter))
       .orderBy(asc(schema.patients.lastName)).limit(50);
   } else {
-    rows = await db.select(cols).from(schema.patients).where(and(eq(schema.patients.organizationId, a.organizationId!), filter)).orderBy(asc(schema.patients.lastName)).limit(50);
+    rows = await db.select(cols).from(schema.patients).where(and(eq(schema.patients.organizationId, a.organizationId!), eq(schema.patients.provisional, false), filter)).orderBy(asc(schema.patients.lastName)).limit(50);
   }
   res.json(rows);
 });
@@ -59,8 +59,9 @@ const newPatient = z.object({
   invite: z.boolean().default(true),
 });
 
-async function nextIpp(orgId: string) {
-  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.patients).where(eq(schema.patients.organizationId, orgId));
+export async function nextIpp(orgId: string) {
+  const [r] = await db.select({ n: sql<number>`coalesce(max(substring(${schema.patients.ipp} from 5)::int), 0)::int` }).from(schema.patients)
+    .where(and(eq(schema.patients.organizationId, orgId), sql`${schema.patients.ipp} ~ '^IPP-[0-9]+$'`));
   return `IPP-${String(r.n + 1).padStart(6, '0')}`;
 }
 
@@ -83,7 +84,7 @@ staffRouter.post('/patients', requirePermission('patient.register'), async (req,
   if (body.invite && !body.email) throw badRequest('Une adresse e-mail est nécessaire pour envoyer une invitation.');
   const orgId = org(req);
   const dup = await db.select({ id: schema.patients.id, ipp: schema.patients.ipp }).from(schema.patients).where(and(
-    eq(schema.patients.organizationId, orgId), sql`lower(${schema.patients.lastName}) = lower(${body.lastName})`,
+    eq(schema.patients.organizationId, orgId), eq(schema.patients.provisional, false), sql`lower(${schema.patients.lastName}) = lower(${body.lastName})`,
     sql`lower(${schema.patients.firstName}) = lower(${body.firstName})`, eq(schema.patients.birthDate, body.birthDate)));
   if (dup.length) throw conflict(`Un dossier existe déjà pour ce patient (${dup[0].ipp}).`, 'duplicate_patient');
   const patient = await db.transaction(async (tx) => {
@@ -425,6 +426,102 @@ staffRouter.post('/invoices/:id/payments', requirePermission('invoice.manage'), 
   res.status(201).json(result);
 });
 
+// ─────────────────────────────── Demandes de rendez-vous en ligne (sans compte) ─
+const fmtWhen = (d: Date) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Ouagadougou' }).format(d);
+
+staffRouter.get('/appointment-requests', requirePermission('patient.register'), async (req, res) => {
+  const status = z.enum(['submitted', 'awaiting_verification', 'linked', 'rejected', 'expired']).default('submitted').parse(req.query.status);
+  const orgId = org(req);
+  const rows = await db.select({
+    id: schema.appointmentRequests.id, status: schema.appointmentRequests.status, createdAt: schema.appointmentRequests.createdAt,
+    lastName: schema.appointmentRequests.lastName, firstName: schema.appointmentRequests.firstName, birthDate: schema.appointmentRequests.birthDate,
+    phone: schema.appointmentRequests.phone, email: schema.appointmentRequests.email, verifiedByEmail: sql<boolean>`${schema.appointmentRequests.email} IS NOT NULL`,
+    appointmentId: schema.appointments.id, startsAt: schema.appointments.startsAt, appointmentStatus: schema.appointments.status,
+    practitionerName: schema.users.name, serviceName: schema.medicalServices.name,
+  }).from(schema.appointmentRequests)
+    .innerJoin(schema.appointments, eq(schema.appointments.id, schema.appointmentRequests.appointmentId))
+    .innerJoin(schema.practitioners, eq(schema.practitioners.id, schema.appointments.practitionerId))
+    .innerJoin(schema.users, eq(schema.users.id, schema.practitioners.userId))
+    .innerJoin(schema.medicalServices, eq(schema.medicalServices.id, schema.appointments.serviceId))
+    .where(and(eq(schema.appointmentRequests.organizationId, orgId), eq(schema.appointmentRequests.status, status)))
+    .orderBy(asc(schema.appointments.startsAt)).limit(100);
+  // Dossiers existants plausibles : même date de naissance ET (même nom OU même téléphone)
+  const out = [];
+  for (const r of rows) {
+    const candidates = await db.select({ id: schema.patients.id, ipp: schema.patients.ipp, lastName: schema.patients.lastName, firstName: schema.patients.firstName, birthDate: schema.patients.birthDate, phone: schema.patients.phone })
+      .from(schema.patients).where(and(eq(schema.patients.organizationId, orgId), eq(schema.patients.provisional, false), eq(schema.patients.birthDate, r.birthDate),
+        or(sql`lower(${schema.patients.lastName}) = lower(${r.lastName})`, eq(schema.patients.phone, r.phone)))).limit(5);
+    out.push({ ...r, candidates });
+  }
+  res.json(out);
+});
+
+async function loadRequest(req: Request, id: string) {
+  const [r] = await db.select().from(schema.appointmentRequests).where(and(eq(schema.appointmentRequests.id, id), eq(schema.appointmentRequests.organizationId, org(req))));
+  if (!r) throw notFound();
+  if (r.status !== 'submitted') throw conflict('Cette demande a déjà été traitée.', 'invalid_transition');
+  return r;
+}
+
+async function confirmAfterLink(req: Request, r: typeof schema.appointmentRequests.$inferSelect, patientId: string, confirm: boolean) {
+  if (!confirm) return;
+  await setAppointmentStatus(req, r.appointmentId, 'confirmed');
+  const [p] = await db.select({ userId: schema.patients.userId }).from(schema.patients).where(eq(schema.patients.id, patientId));
+  if (!p?.userId && r.email) {
+    const [a] = await db.select({ startsAt: schema.appointments.startsAt }).from(schema.appointments).where(eq(schema.appointments.id, r.appointmentId));
+    await sendMail({ to: r.email, subject: 'Rendez-vous confirmé — Hôpital Saint Camille', text: `Votre rendez-vous du ${fmtWhen(a.startsAt)} est confirmé.\nMerci de vous présenter 15 minutes à l’avance à l’accueil avec une pièce d’identité.\nPour annuler : 25 36 15 64.` });
+  }
+}
+
+staffRouter.post('/appointment-requests/:id/link', requirePermission('patient.register'), async (req, res) => {
+  const body = z.object({ patientId: uuid, confirm: z.boolean().default(true) }).parse(req.body);
+  const r = await loadRequest(req, uuid.parse(req.params.id));
+  const target = await getOrgPatient(req, body.patientId);
+  if (target.provisional) throw badRequest('Choisissez un dossier validé.');
+  await db.transaction(async (tx) => {
+    const [appt] = await tx.update(schema.appointments).set({ patientId: target.id, updatedBy: actorOf(req).userId, updatedAt: new Date() })
+      .where(eq(schema.appointments.id, r.appointmentId)).returning();
+    await ensureGrant(tx, target.organizationId, target.id, appt.practitionerId, actorOf(req).userId);
+    await tx.update(schema.appointmentRequests).set({ status: 'linked', linkedPatientId: target.id, provisionalPatientId: null, handledBy: actorOf(req).userId, handledAt: new Date() })
+      .where(eq(schema.appointmentRequests.id, r.id));
+    if (r.provisionalPatientId) await tx.delete(schema.patients).where(and(eq(schema.patients.id, r.provisionalPatientId), eq(schema.patients.provisional, true)));
+    await audit(req, { action: 'public_booking.link', resourceType: 'appointment_request', resourceId: r.id, patientId: target.id }, tx);
+  });
+  await confirmAfterLink(req, r, target.id, body.confirm);
+  res.json({ status: 'linked', patientId: target.id, ipp: target.ipp });
+});
+
+staffRouter.post('/appointment-requests/:id/create-patient', requirePermission('patient.register'), async (req, res) => {
+  const body = z.object({ confirm: z.boolean().default(true), invite: z.boolean().default(false) }).parse(req.body ?? {});
+  const r = await loadRequest(req, uuid.parse(req.params.id));
+  if (!r.provisionalPatientId) throw conflict('Dossier provisoire introuvable.');
+  const orgId = org(req);
+  const ipp = await nextIpp(orgId);
+  const patientId = r.provisionalPatientId;
+  await db.transaction(async (tx) => {
+    // Identité à vérifier à l'accueil (pièce d'identité) : identity_verified_at reste vide
+    await tx.update(schema.patients).set({ provisional: false, ipp, createdBy: actorOf(req).userId }).where(eq(schema.patients.id, patientId));
+    const [appt] = await tx.select().from(schema.appointments).where(eq(schema.appointments.id, r.appointmentId));
+    await ensureGrant(tx, orgId, patientId, appt.practitionerId, actorOf(req).userId);
+    await tx.update(schema.appointmentRequests).set({ status: 'linked', linkedPatientId: patientId, handledBy: actorOf(req).userId, handledAt: new Date() }).where(eq(schema.appointmentRequests.id, r.id));
+    await audit(req, { action: 'public_booking.create_patient', resourceType: 'appointment_request', resourceId: r.id, patientId }, tx);
+  });
+  await confirmAfterLink(req, r, patientId, body.confirm);
+  const invitationCode = body.invite && r.email ? await createInvitation(req, patientId, r.email) : null;
+  res.json({ status: 'linked', patientId, ipp, invitationCode });
+});
+
+staffRouter.post('/appointment-requests/:id/reject', requirePermission('patient.register'), async (req, res) => {
+  const r = await loadRequest(req, uuid.parse(req.params.id));
+  await db.transaction(async (tx) => {
+    await tx.update(schema.appointments).set({ status: 'cancelled', updatedBy: actorOf(req).userId, updatedAt: new Date() }).where(eq(schema.appointments.id, r.appointmentId));
+    await tx.update(schema.appointmentRequests).set({ status: 'rejected', handledBy: actorOf(req).userId, handledAt: new Date() }).where(eq(schema.appointmentRequests.id, r.id));
+    await audit(req, { action: 'public_booking.reject', resourceType: 'appointment_request', resourceId: r.id }, tx);
+  });
+  if (r.email) await sendMail({ to: r.email, subject: 'Votre demande de rendez-vous — Hôpital Saint Camille', text: 'Votre demande de rendez-vous n’a pas pu être retenue sur ce créneau. Merci de contacter le secrétariat au (+226) 25 36 15 64 pour convenir d’un autre horaire.' });
+  res.json({ status: 'rejected' });
+});
+
 // ─────────────────────────────── Historique & tableau de bord ─────────────────
 staffRouter.get('/history', async (req, res) => {
   res.json(await db.select({ id: schema.auditLogs.id, action: schema.auditLogs.action, resourceType: schema.auditLogs.resourceType, patientId: schema.auditLogs.patientId, createdAt: schema.auditLogs.createdAt, outcome: schema.auditLogs.outcome })
@@ -446,7 +543,10 @@ staffRouter.get('/dashboard', async (req, res) => {
       ? db.select({ n: sql<number>`count(*)::int` }).from(schema.admissionRequests).where(and(eq(schema.admissionRequests.organizationId, a.organizationId!), eq(schema.admissionRequests.status, 'submitted')))
       : Promise.resolve([{ n: 0 }]),
   ]);
-  res.json({ role: a.role, name: a.name, canValidate: a.canValidate, practitionerId: a.practitionerId, todayAppointments: today.n, pendingAppointments: pending.n, documentsToValidate: toValidate.n, admissionsToReview: admissions.n });
+  const [onlineRequests] = a.role === 'secretary'
+    ? await db.select({ n: sql<number>`count(*)::int` }).from(schema.appointmentRequests).where(and(eq(schema.appointmentRequests.organizationId, a.organizationId!), eq(schema.appointmentRequests.status, 'submitted')))
+    : [{ n: 0 }];
+  res.json({ role: a.role, name: a.name, canValidate: a.canValidate, practitionerId: a.practitionerId, todayAppointments: today.n, pendingAppointments: pending.n, documentsToValidate: toValidate.n, admissionsToReview: admissions.n, onlineRequests: onlineRequests.n });
 });
 
 // Notifications du personnel

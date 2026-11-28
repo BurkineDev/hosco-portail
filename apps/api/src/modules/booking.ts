@@ -55,7 +55,7 @@ export async function computeSlots(practitionerId: string, from: Date, days: num
 }
 
 /** Le créneau demandé doit tomber exactement sur la grille de disponibilités du praticien. */
-async function assertOnGrid(p: typeof schema.practitioners.$inferSelect, startsAt: Date) {
+export async function assertOnGrid(p: typeof schema.practitioners.$inferSelect, startsAt: Date) {
   if (startsAt.getTime() <= Date.now()) throw badRequest('Ce créneau est passé.');
   if (startsAt.getTime() > Date.now() + MAX_DAYS_AHEAD * 86400000) throw badRequest('Réservation possible jusqu’à 90 jours à l’avance.');
   const avail = await db.select().from(schema.practitionerAvailabilities).where(and(
@@ -120,6 +120,10 @@ export async function setAppointmentStatus(req: Request, appointmentId: string, 
     if (a.role === 'practitioner' && appt.practitionerId !== a.practitionerId) throw notFound();
     if (a.role === 'patient' && next !== 'cancelled') throw forbidden();
     if (!(ALLOWED[appt.status] ?? []).includes(next)) throw conflict(`Transition impossible : ${appt.status} → ${next}`, 'invalid_transition');
+    if (next === 'confirmed') {
+      const [p] = await t.select({ provisional: schema.patients.provisional }).from(schema.patients).where(eq(schema.patients.id, appt.patientId));
+      if (p?.provisional) throw conflict('Demande en ligne à rattacher à un dossier par le secrétariat avant confirmation.', 'needs_linking');
+    }
     const [row] = await t.update(schema.appointments).set({ status: next, updatedBy: a.userId, updatedAt: new Date() })
       .where(eq(schema.appointments.id, appt.id)).returning();
     await audit(req, { action: `appointment.${next}`, resourceType: 'appointment', resourceId: appt.id, patientId: appt.patientId }, t);

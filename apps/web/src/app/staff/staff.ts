@@ -8,7 +8,7 @@ import { Shell, NavItem } from '../shared/shell';
 import { StateView, Badge } from '../shared/ui';
 import { resource } from '../shared/state';
 
-export interface StaffDash { role: 'practitioner' | 'secretary'; name: string; canValidate: boolean; practitionerId: string | null; todayAppointments: number; pendingAppointments: number; documentsToValidate: number; admissionsToReview: number }
+export interface StaffDash { role: 'practitioner' | 'secretary'; name: string; canValidate: boolean; practitionerId: string | null; todayAppointments: number; pendingAppointments: number; documentsToValidate: number; admissionsToReview: number; onlineRequests?: number }
 
 @Component({
   selector: 'app-staff-shell',
@@ -17,10 +17,14 @@ export interface StaffDash { role: 'practitioner' | 'secretary'; name: string; c
 })
 export class StaffShell {
   private auth = inject(AuthService);
+  private api = inject(Api);
+  readonly onlineRequests = signal(0);
+  constructor() { this.api.get<StaffDash>('/staff/dashboard').then((d) => this.onlineRequests.set(d.onlineRequests ?? 0)).catch(() => {}); }
   readonly isSecretary = computed(() => this.auth.user()?.role === 'secretary');
   readonly nav = computed<NavItem[]>(() => this.isSecretary()
     ? [
       { label: 'Tableau de bord', path: '/espace-pro', exact: true },
+      { label: 'Demandes en ligne', path: '/espace-pro/demandes', badge: this.onlineRequests() },
       { label: 'Rendez-vous', path: '/espace-pro/rendez-vous' },
       { label: 'Patients', path: '/espace-pro/patients' },
       { label: 'Pré-admissions', path: '/espace-pro/admissions' },
@@ -136,6 +140,7 @@ export class StaffAgenda {
       <a class="card tile" routerLink="rendez-vous"><span>Rendez-vous du jour</span><strong>{{ v.todayAppointments }}</strong></a>
       <a class="card tile" routerLink="rendez-vous"><span>À confirmer</span><strong class="red">{{ v.pendingAppointments }}</strong></a>
       @if (v.role === 'practitioner') { <a class="card tile" routerLink="validation"><span>Documents à valider</span><strong>{{ v.documentsToValidate }}</strong></a> }
+      @if (v.role === 'secretary') { <a class="card tile" routerLink="demandes"><span>Demandes en ligne</span><strong class="red">{{ v.onlineRequests }}</strong></a> }
       @if (v.role === 'secretary') { <a class="card tile" routerLink="admissions"><span>Pré-admissions à vérifier</span><strong>{{ v.admissionsToReview }}</strong></a> }
     </div>
   }

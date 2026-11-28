@@ -17,7 +17,7 @@ test('le site public reprend la charte et mène à l’espace patient', async ({
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Des soins de qualité pour votre santé');
   await expect(page.getByRole('img', { name: 'Hôpital Saint Camille de Ouagadougou' }).first()).toBeVisible();
   // Régression visuelle : la feuille de style globale doit être appliquée (bouton rouge, sans soulignement)
-  const btn = page.getByRole('link', { name: 'Espace patient', exact: true }).first();
+  const btn = page.getByRole('link', { name: 'Prendre rendez-vous', exact: true }).first();
   await expect(btn).toHaveCSS('background-color', 'rgb(217, 0, 0)');
   await expect(btn).toHaveCSS('text-decoration-line', 'none');
   const cspErrors: string[] = [];
@@ -28,6 +28,42 @@ test('le site public reprend la charte et mène à l’espace patient', async ({
   expect(axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious').map((v) => v.id)).toEqual([]);
   await page.getByRole('link', { name: 'Espace patient', exact: true }).first().click();
   await expect(page).toHaveURL(/connexion/);
+});
+
+test('un visiteur prend rendez-vous sans compte, le secrétariat le confirme', async ({ page }) => {
+  const visitorEmail = `visiteur.${stamp}@demo.hosco.bf`;
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Prendre rendez-vous', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Prendre rendez-vous' })).toBeVisible();
+  await page.getByRole('button', { name: 'Médecine générale' }).click();
+  await page.getByRole('button', { name: /Dr Paul Zongo/ }).click();
+  await page.locator('button.slot:not([disabled])').nth(2).click();
+  await page.getByLabel('Nom', { exact: true }).fill(`Visiteur${String(stamp).slice(-4)}`);
+  await page.getByLabel('Prénom(s)').fill('Salif');
+  await page.getByLabel('Date de naissance').fill('1985-02-14');
+  await page.getByLabel('Téléphone').fill('+226 76 11 22 33');
+  await page.getByLabel('E-mail (facultatif)').fill(visitorEmail);
+  await page.getByLabel(/J’accepte que ces informations/).check();
+  const t = Date.now() - 1000;
+  await page.getByRole('button', { name: 'Envoyer ma demande' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmez votre demande' })).toBeVisible();
+  let code = '';
+  for (let i = 0; i < 20 && !code; i++) {
+    const box = await (await page.request.get('/api/dev/mailbox')).json();
+    code = box.find((m: { to: string; text: string; sentAt: string }) => m.to === visitorEmail && Date.parse(m.sentAt) >= t)?.text.match(/est : (\d{6})/)?.[1] ?? '';
+    if (!code) await page.waitForTimeout(250);
+  }
+  await page.getByLabel('Code de confirmation').fill(code);
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(page.getByRole('heading', { name: 'Demande enregistrée' })).toBeVisible();
+
+  await uiLogin(page, 'secretariat@demo.hosco.bf');
+  await page.getByRole('link', { name: /Demandes en ligne/ }).first().click();
+  const card = page.locator('section.card', { hasText: `Visiteur${String(stamp).slice(-4)}` });
+  page.once('dialog', (d) => d.dismiss()); // pas d'invitation
+  await card.getByRole('button', { name: 'Nouveau dossier et confirmer' }).click();
+  await expect(page.getByRole('status')).toContainText('rendez-vous confirmé');
+  await logout(page);
 });
 
 test('1. le secrétariat crée le patient et obtient le code d’invitation', async ({ page }) => {

@@ -16,7 +16,7 @@ import { SiteHeader, SiteFooter } from './site-chrome';
         <h1>Des soins de <span class="accent">qualité</span> pour votre santé</h1>
         <p class="lead">À l’Hôpital Saint Camille de Ouagadougou, nous vous accompagnons avec cœur et expertise.</p>
         <div class="row">
-          <a class="btn btn-primary" href="#apropos">Lire plus</a>
+          <a class="btn btn-primary" routerLink="/rendez-vous">Prendre rendez-vous</a>
           <a class="btn btn-outline" href="tel:+22625361232">25 36 12 32</a>
         </div>
         <div class="mini-cards">
@@ -47,7 +47,7 @@ import { SiteHeader, SiteFooter } from './site-chrome';
   <section id="services" class="section soft">
     <div class="container stack gap-lg">
       <div class="row between"><div><p class="eyebrow">Nos services</p><h2 class="h2">Nos services pour la santé</h2></div>
-        <a class="btn btn-primary" routerLink="/espace-patient/rendez-vous">Prendre rendez-vous</a></div>
+        <a class="btn btn-primary" routerLink="/rendez-vous">Prendre rendez-vous</a></div>
       <div class="grid services">
         @for (s of services; track s.title) {
           <article class="service">
@@ -92,7 +92,7 @@ import { SiteHeader, SiteFooter } from './site-chrome';
         <p class="eyebrow">Espace patient en ligne</p>
         <h2 class="h2">Votre parcours de soins, accessible partout</h2>
         <p>Prenez rendez-vous, consultez vos documents et résultats validés par votre médecin, téléchargez vos ordonnances et vos factures, et échangez en toute sécurité avec l’équipe soignante.</p>
-        <p class="muted">Votre compte est créé par le secrétariat lors de votre venue : vous recevez un code d’invitation pour l’activer.</p>
+        <p class="muted">Pas encore de compte ? Vous pouvez <a routerLink="/rendez-vous">prendre rendez-vous sans compte</a>. Votre espace patient est créé par le secrétariat : vous recevez un code d’invitation pour l’activer.</p>
         <div class="row">
           <a class="btn btn-primary" routerLink="/connexion">Accéder à mon espace</a>
           <a class="btn btn-outline" routerLink="/espace-patient/activer">Activer mon compte</a>
@@ -109,7 +109,7 @@ import { SiteHeader, SiteFooter } from './site-chrome';
   <section class="cta">
     <div class="container row between">
       <div><h2>Besoin de soins ? Contactez-nous dès maintenant</h2><p>Prenez un rendez-vous ou appelez-nous pour toute urgence. Nous sommes là pour vous.</p></div>
-      <a class="btn cta-btn" routerLink="/espace-patient/rendez-vous">Prendre un rendez-vous</a>
+      <a class="btn cta-btn" routerLink="/rendez-vous">Prendre un rendez-vous</a>
     </div>
   </section>
 

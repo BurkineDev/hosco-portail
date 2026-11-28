@@ -15,6 +15,7 @@ Branche : `feature/patient-portal` · Base : `main` · Démarrage : 28/11/2026
 | 06 | Back-office : recherche patients autorisés, fiche, création/invitation, agenda, consultations, validation, comptes, permissions, historique | ✅ Terminé | Tests API + E2E navigateur |
 | 07 | Pré-admission, consentements, factures/reçus (encaissement guichet), notifications internes + e-mail, messagerie sécurisée | ✅ Terminé (paiement en ligne, SMS, signature : **verrouillés** par flag) | Tests API |
 | 08 | Tests unitaires, intégration, E2E, permissions, cloisonnement patients/établissements, téléversement, concurrence, responsive, dépendances, en-têtes | ✅ Terminé | 53 API + 7 Angular + 7 navigateur |
+| 10 | **Ajout** : prise de rendez-vous sans compte depuis le site (code e-mail ou rappel), traitement par le secrétariat (rattachement / nouveau dossier / refus) | ✅ Terminé | `public-booking.test.ts` (13 tests) + E2E navigateur |
 | 09 | Documentation, variables, sauvegarde/restauration, rollback, rapport | ✅ Terminé · préproduction : **configuration prête, déploiement en attente des comptes** | `docs/OPERATIONS.md`, `render.yaml`, `netlify.toml` |
 
 ## Rapport final
@@ -39,9 +40,9 @@ Voir tableau ci-dessus et `docs/SECURITY.md`. Quatre espaces : patient, professi
 ### Résultats des tests
 | Suite | Résultat |
 |---|---|
-| API (Vitest + Supertest, PostgreSQL réel) | 53 / 53 |
+| API (Vitest + Supertest, PostgreSQL réel) | 66 / 66 |
 | Angular (Vitest) | 7 / 7 |
-| Navigateur (Playwright, Chrome, axe-core) | 7 / 7 |
+| Navigateur (Playwright, Chrome, axe-core) | 8 / 8 |
 | `npm audit` (api, web, e2e) | 0 vulnérabilité |
 | Build de production API + Angular | OK (bundle initial 81 ko compressé) |
 

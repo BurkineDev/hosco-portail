@@ -124,6 +124,7 @@ export const patients = pgTable('patients', {
   userId: uuid('user_id'),
   identityDocument: text('identity_document'),
   identityVerifiedAt: ts('identity_verified_at'),
+  provisional: boolean('provisional').notNull().default(false),
   createdBy: uuid('created_by'),
   createdAt: ts('created_at').notNull().defaultNow(),
 });
@@ -185,7 +186,7 @@ export const appointments = pgTable('appointments', {
   status: text('status').notNull().default('pending'),
   reason: text('reason'),
   rescheduledFromId: uuid('rescheduled_from_id'),
-  createdBy: uuid('created_by').notNull(),
+  createdBy: uuid('created_by'),
   updatedBy: uuid('updated_by'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
@@ -363,5 +364,26 @@ export const auditLogs = pgTable('audit_logs', {
   ipAddress: text('ip_address'),
   userAgent: text('user_agent'),
   metadata: jsonb('metadata').notNull().default({}),
+  createdAt: ts('created_at').notNull().defaultNow(),
+});
+
+export const appointmentRequests = pgTable('appointment_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull(),
+  appointmentId: uuid('appointment_id').notNull(),
+  provisionalPatientId: uuid('provisional_patient_id'),
+  lastName: text('last_name').notNull(),
+  firstName: text('first_name').notNull(),
+  birthDate: date('birth_date', { mode: 'string' }).notNull(),
+  phone: text('phone').notNull(),
+  email: text('email'),
+  status: text('status').notNull().default('submitted'),
+  codeHash: text('code_hash'),
+  codeAttempts: integer('code_attempts').notNull().default(0),
+  codeExpiresAt: ts('code_expires_at'),
+  linkedPatientId: uuid('linked_patient_id'),
+  handledBy: uuid('handled_by'),
+  handledAt: ts('handled_at'),
+  ipAddress: text('ip_address'),
   createdAt: ts('created_at').notNull().defaultNow(),
 });

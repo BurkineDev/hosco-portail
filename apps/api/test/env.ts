@@ -9,4 +9,5 @@ process.env.AUTH_SIGNIN_MAX = process.env.AUTH_SIGNIN_MAX ?? '1000';
 process.env.API_RATE_LIMIT = '100000';
 process.env.AUTH_OTP_MAX = process.env.AUTH_OTP_MAX ?? '1000';
 process.env.ACTIVATION_MAX = '1000';
+process.env.PUBLIC_BOOKING_MAX = '1000';
 process.env.APP_URL = 'http://localhost:4200';

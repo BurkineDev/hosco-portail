@@ -4,6 +4,7 @@ import { roleGuard } from './core/auth';
 // Chargement différé par espace : le site public reste léger sur les connexions lentes.
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./public/home').then((m) => m.Home), title: 'Hôpital Saint Camille de Ouagadougou' },
+  { path: 'rendez-vous', loadComponent: () => import('./public/booking').then((m) => m.PublicBooking), title: 'Prendre rendez-vous — Hôpital Saint Camille' },
   { path: 'connexion', loadComponent: () => import('./auth/login').then((m) => m.Login), title: 'Connexion — Espace patient' },
   { path: 'mot-de-passe-oublie', loadComponent: () => import('./auth/password').then((m) => m.Forgot), title: 'Mot de passe oublié' },
   { path: 'reinitialiser', loadComponent: () => import('./auth/password').then((m) => m.Reset), title: 'Nouveau mot de passe' },
@@ -37,6 +38,7 @@ export const routes: Routes = [
       { path: 'validation', loadComponent: () => import('./staff/staff').then((m) => m.StaffValidation), title: 'À valider' },
       { path: 'messages', loadComponent: () => import('./staff/staff').then((m) => m.StaffMessages), title: 'Messages' },
       { path: 'admissions', loadComponent: () => import('./staff/staff').then((m) => m.StaffAdmissions), title: 'Pré-admissions' },
+      { path: 'demandes', loadComponent: () => import('./staff/online-requests').then((m) => m.StaffOnlineRequests), title: 'Demandes en ligne' },
       { path: 'factures', loadComponent: () => import('./staff/staff').then((m) => m.StaffInvoices), title: 'Factures' },
       { path: 'disponibilites', loadComponent: () => import('./staff/staff').then((m) => m.StaffAvailability), title: 'Disponibilités' },
       { path: 'historique', loadComponent: () => import('./staff/staff').then((m) => m.StaffHistory), title: 'Historique' },

@@ -17,6 +17,7 @@ import { patientRouter } from './modules/patient.js';
 import { staffRouter } from './modules/staff.js';
 import { adminRouter } from './modules/admin.js';
 import { filesRouter } from './modules/documents.js';
+import { publicBookingRouter } from './modules/public-booking.js';
 
 export function createApp() {
   const app = express();
@@ -51,6 +52,7 @@ export function createApp() {
   app.get('/api/public-config', (_req, res) => res.json({ demoMode: config.DEMO_MODE }));
 
   app.use('/api/activation', activationRouter);
+  app.use('/api/public', publicBookingRouter);
   app.use('/api/booking', bookingRouter);
   app.use('/api/me', patientRouter);
   app.use('/api/staff', staffRouter);

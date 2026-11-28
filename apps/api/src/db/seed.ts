@@ -46,7 +46,7 @@ export async function seedDemo(opts: { log?: (m: string) => void } = {}) {
 
   for (const [key, description] of Object.entries(FEATURES)) {
     const locked = ['online_payment', 'sms', 'e_signature'].includes(key);
-    await db.insert(schema.featureFlags).values({ key, description, enabled: !locked, locked });
+    await db.insert(schema.featureFlags).values({ key, description, enabled: !locked, locked }).onConflictDoNothing();
   }
   await db.insert(schema.settings).values([
     { key: 'retention.audit_logs_days', value: 3650 },
