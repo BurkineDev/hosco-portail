@@ -1,0 +1,59 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import { pinoHttp } from 'pino-http';
+import rateLimit from 'express-rate-limit';
+import { toNodeHandler } from 'better-auth/node';
+import { config } from './config.js';
+import { auth } from './auth.js';
+import { pool } from './db/client.js';
+import { logger } from './lib/logger.js';
+import { errorHandler, notFound } from './lib/errors.js';
+import { devOutbox } from './lib/mailer.js';
+import { activationRouter } from './modules/activation.js';
+import { bookingRouter } from './modules/booking.js';
+import { patientRouter } from './modules/patient.js';
+import { staffRouter } from './modules/staff.js';
+import { adminRouter } from './modules/admin.js';
+import { filesRouter } from './modules/documents.js';
+
+export function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', Number(process.env.TRUST_PROXY ?? (config.NODE_ENV === 'production' ? 1 : 0)));
+
+  app.use(helmet({
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    hsts: config.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
+  }));
+  app.use(cors({ origin: [config.APP_URL], credentials: true }));
+  app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/api/health' }, serializers: { req: (r) => ({ method: r.method, url: r.url?.split('?')[0] }), res: (r) => ({ statusCode: r.statusCode }) } }));
+
+  // Better Auth doit recevoir le corps brut : monté AVANT express.json()
+  app.all('/api/auth/{*splat}', toNodeHandler(auth));
+
+  app.use(express.json({ limit: '100kb' }));
+  app.use('/api', rateLimit({ windowMs: 60_000, limit: Number(process.env.API_RATE_LIMIT ?? 300), standardHeaders: 'draft-8', legacyHeaders: false }));
+  app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+
+  app.get('/api/health', async (_req, res) => {
+    await pool.query('SELECT 1');
+    res.json({ ok: true });
+  });
+
+  app.use('/api/activation', activationRouter);
+  app.use('/api/booking', bookingRouter);
+  app.use('/api/me', patientRouter);
+  app.use('/api/staff', staffRouter);
+  app.use('/api/admin', adminRouter);
+  app.use('/api/files', filesRouter);
+
+  if (config.DEMO_MODE) {
+    // Boîte d'envoi de démonstration : aucune donnée réelle n'est utilisée en démo.
+    app.get('/api/dev/mailbox', (_req, res) => res.json(devOutbox()));
+  }
+
+  app.use('/api', (_req, _res, next) => next(notFound()));
+  app.use(errorHandler);
+  return app;
+}
