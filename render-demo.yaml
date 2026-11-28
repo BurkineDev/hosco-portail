@@ -1,0 +1,52 @@
+# Démonstration (données fictives) — un seul service : API + site Angular, base Render gratuite.
+databases:
+  - name: hosco-demo-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: hosco-portail-demo
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: feature/patient-portal
+    buildCommand: cd apps/web && npm ci --include=dev && npm run build && cd ../api && npm ci --include=dev && npm run build
+    startCommand: cd apps/api && node dist/db/migrate.js && node dist/db/seed.js && node dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hosco-demo-db
+          property: connectionString
+      - key: APP_URL
+        value: https://hosco-portail-demo.onrender.com
+      - key: API_URL
+        value: https://hosco-portail-demo.onrender.com
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: WEB_DIST
+        value: ../web/dist/web/browser
+      - key: STORAGE_DRIVER
+        value: database
+      - key: MAIL_DRIVER
+        value: outbox
+      - key: DEMO_MODE
+        value: "true"
+      - key: ALLOW_DEMO_IN_PRODUCTION
+        value: demo-only
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ACTIVATION_MAX
+        value: "50"
+      - key: AUTH_SIGNIN_MAX
+        value: "30"
+      - key: AUTH_OTP_MAX
+        value: "30"
