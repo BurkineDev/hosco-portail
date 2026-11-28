@@ -55,7 +55,7 @@ Voir tableau ci-dessus et `docs/SECURITY.md`. Quatre espaces : patient, professi
 Voir `docs/SECURITY.md` (IDOR, jetons forgés/expirés, cloisonnement établissements, rôles, injection SQL, fichiers malveillants, CSRF, en-têtes, audit immuable).
 
 ### Préproduction
-Configuration fournie (Netlify + Render + Neon + R2). Le déploiement nécessite les comptes du commanditaire : voir `docs/OPERATIONS.md`. URL à compléter.
+Démonstration en ligne : https://hosco-portail-demo.onrender.com (Render, plan gratuit, Francfort ; base gratuite expirant le 28/12/2026 ; scénario E2E navigateur 7/7 passé en ligne). Préproduction cible (Neon + R2) : voir `docs/OPERATIONS.md`.
 
 ### Instructions de démonstration
 Voir `README.md` (comptes fictifs, boîte d'envoi de démo, code d'invitation).
