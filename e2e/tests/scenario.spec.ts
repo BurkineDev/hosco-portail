@@ -30,6 +30,29 @@ test('le site public reprend la charte et mène à l’espace patient', async ({
   await expect(page).toHaveURL(/connexion/);
 });
 
+test('chaque service a sa page et ouvre la prise de rendez-vous sur ce service', async ({ page }) => {
+  await page.goto('/services');
+  await page.getByRole('link', { name: /Kinésithérapie/ }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Kinésithérapie' })).toBeVisible();
+  await expect(page.getByText('Benjamin NIKIEMA').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Prendre un rendez-vous' }).click();
+  await expect(page.getByRole('heading', { name: /Avec quel professionnel/ })).toContainText('Kinésithérapie');
+});
+
+test('sur smartphone, la connexion n’est pas une impasse et Rendez-vous / Espace patient restent visibles', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto('/connexion');
+  const header = page.locator('app-site-header header');
+  await expect(header.getByRole('link', { name: 'Rendez-vous' })).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Espace patient' })).toBeVisible();
+  const box = await header.boundingBox();
+  expect(box!.height).toBeLessThan(80); // une seule ligne
+  await header.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'NOS SERVICES' }).click();
+  await expect(page).toHaveURL(/\/services$/);
+  await page.close();
+});
+
 test('un visiteur prend rendez-vous sans compte, le secrétariat le confirme', async ({ page }) => {
   const visitorEmail = `visiteur.${stamp}@demo.hosco.bf`;
   await page.goto('/');
@@ -100,10 +123,10 @@ test('2. le patient active son compte puis se connecte', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Bonjour Bintou' })).toBeVisible();
 });
 
-test('3. le patient prend rendez-vous en cardiologie', async ({ page }) => {
+test('3. le patient prend rendez-vous en cardiologie (médecine spécialisée I)', async ({ page }) => {
   await uiLogin(page, email, newPassword);
   await page.getByRole('link', { name: 'Rendez-vous', exact: true }).click();
-  await page.getByRole('button', { name: 'Cardiologie' }).click();
+  await page.getByRole('button', { name: 'Médecine spécialisée I', exact: true }).click();
   await page.getByRole('button', { name: /Dr Issa Kaboré/ }).click();
   await page.locator('button.slot:not([disabled])').nth(4).click();
   await page.getByLabel(/Motif/).fill('Suivi');

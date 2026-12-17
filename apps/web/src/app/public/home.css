@@ -63,3 +63,10 @@
   .photo, .hero-photos img { height: 260px; }
   .hero-photos .offset { margin-top: 24px; }
 }
+
+.service { text-decoration: none; color: var(--text); transition: transform .15s; }
+.service:hover { transform: translateY(-2px); }
+.service .more { color: var(--red); font-weight: 700; font-size: 14px; margin-top: auto; }
+.all-services { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.all-services a { display: inline-block; background: #fff; border-radius: 20px; padding: 8px 14px; font-weight: 600; font-size: 14px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow); }
+.all-services a:hover { color: var(--red); }

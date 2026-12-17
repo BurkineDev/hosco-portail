@@ -14,6 +14,8 @@ beforeAll(async () => {
     login(USERS.awa), login(USERS.moussa), login(USERS.secretary), login(USERS.admin), login(USERS.kabore), login(USERS.zongo), login(USERS.otherOrg),
   ]);
   awaId = (await ids(`SELECT id FROM patients WHERE ipp = 'IPP-000001'`))[0].id;
+  // Isolation : d'autres fichiers de test peuvent avoir donné un droit d'accès au Dr Zongo (réservation) ; on part d'un état sans droit.
+  await ids(`DELETE FROM patient_access_grants WHERE practitioner_id IN (SELECT p.id FROM practitioners p JOIN users u ON u.id = p.user_id WHERE u.email = $1)`, [USERS.zongo]);
   moussaId = (await ids(`SELECT id FROM patients WHERE ipp = 'IPP-000002'`))[0].id;
   awaDocId = (await ids(`SELECT id FROM medical_documents WHERE patient_id = $1 AND status = 'published' LIMIT 1`, [awaId]))[0].id;
   moussaDraftId = (await ids(`SELECT id FROM medical_documents WHERE patient_id = $1 LIMIT 1`, [moussaId]))[0].id;

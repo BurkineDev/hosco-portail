@@ -42,7 +42,7 @@ Voir tableau ci-dessus et `docs/SECURITY.md`. Quatre espaces : patient, professi
 |---|---|
 | API (Vitest + Supertest, PostgreSQL réel) | 66 / 66 |
 | Angular (Vitest) | 7 / 7 |
-| Navigateur (Playwright, Chrome, axe-core) | 8 / 8 |
+| Navigateur (Playwright, Chrome, axe-core) | 10 / 10 |
 | `npm audit` (api, web, e2e) | 0 vulnérabilité |
 | Build de production API + Angular | OK (bundle initial 81 ko compressé) |
 
@@ -73,3 +73,8 @@ Voir `README.md` (comptes fictifs, boîte d'envoi de démo, code d'invitation).
 3. Paiement Mobile Money (après contrats) derrière son flag.
 4. Pages publiques complémentaires et actualités.
 5. Tests de charge et exercice de restauration documenté.
+
+### Retours de validation (17/12/2026, Arnaud) — traités
+- **Services** : les 15 départements réels de l'hôpital (contenu de saintcamillebf.net) ont chacun leur page `/services/:slug` — description, spécialités et expertises, chef de service, équipe, horaires — avec « Prendre un rendez-vous » qui ouvre la réservation directement sur ce service. Les services réservables en ligne sont exactement ceux du site (laboratoire, pharmacie, service social et aumônerie : sans rendez-vous, avec les modalités d'accès).
+- **Connexion sur iPhone** : l'écran de connexion (et mot de passe oublié) garde l'en-tête et le menu du site ; le parcours d'activation garde un retour au site.
+- **En-tête** : une seule ligne sur smartphone (logo, Rendez-vous, Espace patient, menu) ; dans l'espace patient, « Prendre rendez-vous » et « Profil » sont en évidence en haut de chaque page.

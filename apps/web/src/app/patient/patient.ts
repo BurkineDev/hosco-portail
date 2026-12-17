@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { AuthService } from '../core/auth';
 import { DateTimePipe, XofPipe, APPOINTMENT_STATUS, CATEGORY } from '../core/format';
-import { Shell, NavItem } from '../shared/shell';
+import { Shell, NavItem, HeaderAction } from '../shared/shell';
 import { StateView, Badge } from '../shared/ui';
 import { resource } from '../shared/state';
 
@@ -18,12 +18,16 @@ interface Dashboard {
   selector: 'app-patient-shell',
   imports: [Shell],
   template: `
-<app-shell [nav]="nav()" title="Espace patient" [subtitle]="'Dossier patient'">
+<app-shell [nav]="nav()" title="Espace patient" [subtitle]="'Dossier patient'" [actions]="actions">
   <p nav-footer class="alert alert-urgent urgent"><strong>Urgence :</strong> appelez le 25 36 12 32. La messagerie n’est pas surveillée en continu.</p>
 </app-shell>`,
   styles: `.urgent { flex: 1 1 100%; margin-top: 8px; font-weight: 500; font-size: 13px; }`,
 })
 export class PatientShell {
+  readonly actions: HeaderAction[] = [
+    { label: 'Prendre rendez-vous', path: '/espace-patient/rendez-vous', primary: true, icon: 'calendar' },
+    { label: 'Profil', path: '/espace-patient/profil', icon: 'user' },
+  ];
   private api = inject(Api);
   private counts = signal<Dashboard['counts'] | null>(null);
   readonly nav = computed<NavItem[]>(() => [

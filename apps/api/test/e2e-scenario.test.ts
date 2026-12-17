@@ -42,7 +42,7 @@ describe('Scénario E2E obligatoire', () => {
 
   it('3. le patient prend rendez-vous (statut « en attente »)', async () => {
     const services = await patient.get('/api/booking/services').expect(200);
-    const cardio = services.body.find((s: { name: string }) => s.name === 'Cardiologie');
+    const cardio = services.body.find((s: { name: string }) => s.name === 'Médecine spécialisée I');
     const pr = await patient.get('/api/booking/practitioners').query({ serviceId: cardio.id }).expect(200);
     practitionerId = pr.body[0].id;
     const startsAt = await freeSlot(patient, practitionerId, 3);

@@ -40,7 +40,7 @@ async function publicOrg() {
 
 publicBookingRouter.get('/services', readLimiter, async (_req, res) => {
   const org = await publicOrg();
-  res.json(await db.select({ id: schema.medicalServices.id, name: schema.medicalServices.name })
+  res.json(await db.select({ id: schema.medicalServices.id, name: schema.medicalServices.name, slug: schema.medicalServices.slug })
     .from(schema.medicalServices).where(and(eq(schema.medicalServices.organizationId, org.id), eq(schema.medicalServices.active, true), eq(schema.medicalServices.bookable, true)))
     .orderBy(asc(schema.medicalServices.name)));
 });

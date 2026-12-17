@@ -4,6 +4,8 @@ import { roleGuard } from './core/auth';
 // Chargement différé par espace : le site public reste léger sur les connexions lentes.
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./public/home').then((m) => m.Home), title: 'Hôpital Saint Camille de Ouagadougou' },
+  { path: 'services', loadComponent: () => import('./public/services').then((m) => m.ServicesIndex), title: 'Nos services — Hôpital Saint Camille' },
+  { path: 'services/:slug', loadComponent: () => import('./public/services').then((m) => m.ServiceDetail) },
   { path: 'rendez-vous', loadComponent: () => import('./public/booking').then((m) => m.PublicBooking), title: 'Prendre rendez-vous — Hôpital Saint Camille' },
   { path: 'connexion', loadComponent: () => import('./auth/login').then((m) => m.Login), title: 'Connexion — Espace patient' },
   { path: 'mot-de-passe-oublie', loadComponent: () => import('./auth/password').then((m) => m.Forgot), title: 'Mot de passe oublié' },
@@ -15,7 +17,9 @@ export const routes: Routes = [
     loadComponent: () => import('./patient/patient').then((m) => m.PatientShell),
     children: [
       { path: '', loadComponent: () => import('./patient/patient').then((m) => m.PatientDashboard), title: 'Tableau de bord — Espace patient' },
-      { path: 'rendez-vous', loadComponent: () => import('./patient/appointments').then((m) => m.PatientAppointments), title: 'Rendez-vous' },
+      { path: 'services', loadComponent: () => import('./public/services').then((m) => m.ServicesIndex), title: 'Nos services — Hôpital Saint Camille' },
+  { path: 'services/:slug', loadComponent: () => import('./public/services').then((m) => m.ServiceDetail) },
+  { path: 'rendez-vous', loadComponent: () => import('./patient/appointments').then((m) => m.PatientAppointments), title: 'Rendez-vous' },
       { path: 'documents', loadComponent: () => import('./patient/patient').then((m) => m.PatientDocuments), title: 'Documents' },
       { path: 'resultats', loadComponent: () => import('./patient/patient').then((m) => m.PatientResults), title: 'Résultats' },
       { path: 'ordonnances', loadComponent: () => import('./patient/patient').then((m) => m.PatientPrescriptions), title: 'Ordonnances' },
@@ -32,7 +36,9 @@ export const routes: Routes = [
     loadComponent: () => import('./staff/staff').then((m) => m.StaffShell),
     children: [
       { path: '', loadComponent: () => import('./staff/staff').then((m) => m.StaffDashboard), title: 'Tableau de bord' },
-      { path: 'rendez-vous', loadComponent: () => import('./staff/staff').then((m) => m.StaffAgenda), title: 'Rendez-vous' },
+      { path: 'services', loadComponent: () => import('./public/services').then((m) => m.ServicesIndex), title: 'Nos services — Hôpital Saint Camille' },
+  { path: 'services/:slug', loadComponent: () => import('./public/services').then((m) => m.ServiceDetail) },
+  { path: 'rendez-vous', loadComponent: () => import('./staff/staff').then((m) => m.StaffAgenda), title: 'Rendez-vous' },
       { path: 'patients', loadComponent: () => import('./staff/staff').then((m) => m.StaffPatients), title: 'Patients' },
       { path: 'patients/:id', loadComponent: () => import('./staff/patient-detail').then((m) => m.StaffPatient), title: 'Fiche patient' },
       { path: 'validation', loadComponent: () => import('./staff/staff').then((m) => m.StaffValidation), title: 'À valider' },

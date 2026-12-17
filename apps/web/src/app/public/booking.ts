@@ -1,13 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { fmtDateTime, fmtDay, fmtTime } from '../core/format';
 import { resource } from '../shared/state';
 import { StateView } from '../shared/ui';
 import { SiteFooter, SiteHeader } from './site-chrome';
 
-interface Service { id: string; name: string }
+interface Service { id: string; name: string; slug?: string }
 interface Practitioner { id: string; name: string; specialty: string }
 interface Slots { days: { date: string; slots: { startsAt: string; available: boolean }[] }[] }
 
@@ -46,7 +46,7 @@ interface Slots { days: { date: string; slots: { startsAt: string; available: bo
           <div class="grid choices">@for (p of practitioners(); track p.id) {
             <button type="button" class="choice" (click)="pickPractitioner(p)"><div>{{ p.name }}</div><div class="muted">{{ p.specialty }}</div></button>
           } @empty { <p class="empty">Aucun professionnel disponible en ligne pour ce service. Appelez le (+226) 25 36 15 64.</p> }</div>
-          <button type="button" class="btn-link back" (click)="step.set(1)">← Retour</button>
+          <button type="button" class="btn-link back" (click)="step.set(1)">← Changer de service</button>
         }
         @case (3) {
           <h2 class="h">Quand ? <span class="muted">— {{ practitioner()?.name }}</span></h2>
@@ -152,6 +152,19 @@ export class PublicBooking {
   f = { lastName: '', firstName: '', birthDate: '', phone: '', email: '', consent: false, website: '' };
   code = '';
   day = fmtDay; time = fmtTime;
+
+  constructor() {
+    // Arrivée depuis la page d'un service (/rendez-vous?service=pediatrie) : le service est présélectionné.
+    const wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('service');
+    let done = false;
+    effect(() => {
+      const list = this.services.data();
+      if (done || !wanted || !list) return;
+      done = true;
+      const s = list.find((x) => x.slug === wanted);
+      if (s) void this.pickService(s);
+    });
+  }
 
   async pickService(s: Service) {
     this.service.set(s); this.step.set(2);

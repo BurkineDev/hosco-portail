@@ -8,7 +8,7 @@ import { Api, errorMessage } from '../core/api';
   selector: 'app-activate',
   imports: [FormsModule, RouterLink, AuthLayout],
   template: `
-<app-auth-layout>
+<app-auth-layout [flow]="true">
   <div class="card stack">
     <h2>Activer mon compte</h2>
     <ol class="steps three" aria-label="Étapes">

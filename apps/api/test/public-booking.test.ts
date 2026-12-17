@@ -20,7 +20,7 @@ beforeAll(async () => {
   secretary = await login(USERS.secretary);
   kabore = await login(USERS.kabore);
   const services = await anon().get('/api/public/services').expect(200);
-  cardioId = services.body.find((s: { name: string }) => s.name === 'Cardiologie').id;
+  cardioId = services.body.find((s: { name: string }) => s.name === 'Médecine spécialisée I').id;
   const pr = await anon().get('/api/public/practitioners').query({ serviceId: cardioId }).expect(200);
   somePractitionerId = pr.body[0].id;
 });

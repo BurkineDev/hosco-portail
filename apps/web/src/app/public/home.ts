@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SiteHeader, SiteFooter } from './site-chrome';
+import { HOSPITAL_SERVICES } from './services.data';
 
 @Component({
   selector: 'app-home',
@@ -46,15 +47,21 @@ import { SiteHeader, SiteFooter } from './site-chrome';
 
   <section id="services" class="section soft">
     <div class="container stack gap-lg">
-      <div class="row between"><div><p class="eyebrow">Nos services</p><h2 class="h2">Nos services pour la santé</h2></div>
+      <div class="row between"><div><p class="eyebrow">Nos services</p><h2 class="h2">Nos services pour la santé</h2><p class="lead">Chaque service a sa page : spécialités, chef de service, équipe et horaires.</p></div>
         <a class="btn btn-primary" routerLink="/rendez-vous">Prendre rendez-vous</a></div>
       <div class="grid services">
-        @for (s of services; track s.title) {
-          <article class="service">
-            <img [src]="'images/' + s.img" [alt]="s.alt" loading="lazy" width="1600" height="1067">
-            <div class="service-body"><h3>{{ s.title }}</h3><p>{{ s.text }}</p></div>
-          </article>
+        @for (s of featured; track s.slug) {
+          <a class="service" [routerLink]="['/services', s.slug]">
+            <img [src]="'images/' + s.image" alt="" loading="lazy" width="1600" height="1067">
+            <div class="service-body"><h3>{{ s.name }}</h3><p>{{ s.summary }}</p><span class="more">Voir le service →</span></div>
+          </a>
         }
+      </div>
+      <div class="stack">
+        <h3 class="h3">Tous nos services</h3>
+        <ul class="all-services">
+          @for (s of all; track s.slug) { <li><a [routerLink]="['/services', s.slug]">{{ s.name }}</a></li> }
+        </ul>
       </div>
     </div>
   </section>
@@ -141,14 +148,8 @@ import { SiteHeader, SiteFooter } from './site-chrome';
 `,
 })
 export class Home {
-  readonly services = [
-    { title: 'ÉCOUTE ET DIAGNOSTIC', text: 'Nous commençons par comprendre vos besoins pour un diagnostic précis.', img: 'dsc_0022.jpg', alt: 'Technicien au laboratoire' },
-    { title: 'URGENCES MÉDICALES', text: 'Un service disponible 24h/24 pour assurer une prise en charge rapide et efficace des cas critiques.', img: 'dsc_0159.jpg', alt: 'Bâtiments de l’hôpital' },
-    { title: 'CONSULTATIONS SPÉCIALISÉES', text: 'Des médecins experts à votre écoute : pédiatrie, gynécologie, cardiologie, etc.', img: 'dsc_0078.jpg', alt: 'Consultation avec échographie' },
-    { title: 'LABORATOIRE ET ANALYSES', text: 'Des équipements de pointe pour des examens fiables et rapides, appuyés par une équipe qualifiée.', img: 'dsc_0035.jpg', alt: 'Analyse au microscope' },
-    { title: 'IMAGERIE MÉDICALE', text: 'Radiologie, échographie, scanner… pour une vision claire de votre santé.', img: 'dsc_0088.jpg', alt: 'Appareil d’IRM' },
-    { title: 'PHARMACIE HOSPITALIÈRE', text: 'Un large stock de médicaments essentiels directement sur place, au service des patients.', img: 'dsc22.jpg', alt: 'Personnel de l’hôpital' },
-  ];
+  readonly all = HOSPITAL_SERVICES;
+  readonly featured = HOSPITAL_SERVICES.filter((x) => x.image && x.category !== 'Accompagnement');
   readonly features = [
     { t: 'Rendez-vous en ligne', d: 'Choisissez le service, le médecin et le créneau.' },
     { t: 'Documents médicaux', d: 'Comptes rendus publiés après validation.' },

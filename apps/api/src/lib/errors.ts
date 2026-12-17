@@ -35,6 +35,11 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     res.status(409).json({ error: { code: 'slot_unavailable', message: PG_CONFLICT[pgErr.constraint] } });
     return;
   }
+  // Interblocage/sérialisation entre réservations simultanées : la transaction est annulée, rien n'est écrit.
+  if (pgErr?.code === '40P01' || pgErr?.code === '40001') {
+    res.status(409).json({ error: { code: 'slot_unavailable', message: 'Ce créneau vient d’être réservé. Choisissez-en un autre.' } });
+    return;
+  }
   if (err?.type === 'entity.too.large' || err?.code === 'LIMIT_FILE_SIZE') {
     res.status(413).json({ error: { code: 'too_large', message: 'Fichier trop volumineux' } });
     return;

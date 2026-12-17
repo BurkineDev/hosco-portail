@@ -1,11 +1,13 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, input } from '@angular/core';
+import { SiteHeader } from '../public/site-chrome';
 
-/** Mise en page commune des écrans d'accès (connexion, activation, mot de passe). */
+/** Mise en page commune des écrans d'accès. Toujours avec l'en-tête du site pour ne jamais être une impasse ;
+ *  en parcours d'activation (`flow`), en-tête réduit : logo + retour au site. */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterLink],
+  imports: [SiteHeader],
   template: `
+<app-site-header [minimal]="flow()" />
 <div class="wrap">
   <aside class="side" aria-hidden="false">
     <img src="images/dsc_0022.jpg" alt="" class="bg" aria-hidden="true">
@@ -17,13 +19,12 @@ import { RouterLink } from '@angular/router';
   </aside>
   <main id="contenu" class="main">
     <div class="panel">
-      <a routerLink="/" aria-label="Retour au site"><img src="images/logo.png" alt="Hôpital Saint Camille de Ouagadougou" class="logo" width="800" height="173"></a>
       <ng-content />
     </div>
   </main>
 </div>`,
   styles: `
-.wrap { display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); }
+.wrap { display: flex; flex-wrap: wrap; min-height: calc(100vh - 110px); background: var(--bg); }
 .side { flex: 1 1 420px; min-height: 300px; position: relative; overflow: hidden; background: var(--bordeaux); display: flex; align-items: flex-end; }
 .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .3; }
 .side-text { position: relative; padding: 48px; color: #fff; display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
@@ -31,7 +32,12 @@ import { RouterLink } from '@angular/router';
 .urgent { background: rgba(0,0,0,.45); border-radius: 10px; padding: 14px 16px; font-size: 14px; }
 .main { flex: 1 1 480px; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
 .panel { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 22px; }
-.logo { height: 46px; width: auto; }
-@media (max-width: 700px) { .side { min-height: 0; } .side-text { padding: 24px; } .side-text h1 { font-size: 26px; } }`,
+@media (max-width: 700px) {
+  /* Sur smartphone le formulaire passe en premier, le texte d'accueil ensuite */
+  .side { min-height: 0; order: 2; } .main { order: 1; padding: 24px 16px; }
+  .side-text { padding: 24px; } .side-text h1 { font-size: 24px; }
+}`,
 })
-export class AuthLayout {}
+export class AuthLayout {
+  readonly flow = input(false);
+}

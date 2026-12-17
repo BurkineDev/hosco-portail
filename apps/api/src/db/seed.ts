@@ -8,6 +8,7 @@ import { hashPassword } from '../auth.js';
 import { encryptText, hashSecret, sha256 } from '../lib/crypto.js';
 import { storage } from '../lib/storage.js';
 import { FEATURES } from '../lib/features.js';
+import { DEMO_PRACTITIONERS, servicesWithoutPractitioner, syncServiceCatalog } from './services-catalog.js';
 
 export const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo-HOSCO-2026';
 
@@ -36,7 +37,11 @@ export async function seedDemo(opts: { log?: (m: string) => void } = {}) {
   if (config.NODE_ENV === 'production' && !config.DEMO_MODE) throw new Error('Seed de démonstration interdit en production.');
 
   const [existing] = await db.select().from(schema.organizations).where(eq(schema.organizations.slug, 'hosco'));
-  if (existing) { log('Données de démonstration déjà présentes.'); return; }
+  if (existing) {
+    await syncDemoCatalog(existing.id, log);
+    log('Données de démonstration déjà présentes (catalogue des services synchronisé).');
+    return;
+  }
 
   const pwd = await hashPassword(DEMO_PASSWORD);
   const [orgRow] = await db.insert(schema.organizations).values({ name: 'Hôpital Saint Camille de Ouagadougou', slug: 'hosco' }).returning();
@@ -54,13 +59,7 @@ export async function seedDemo(opts: { log?: (m: string) => void } = {}) {
     { key: 'retention.expired_sessions_days', value: 7 },
   ]);
 
-  const svcNames = ['Médecine générale', 'Cardiologie', 'Pédiatrie', 'Gynécologie-obstétrique', 'Imagerie médicale', 'Laboratoire'];
-  const svc: Record<string, string> = {};
-  for (const name of svcNames) {
-    const slug = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const [s] = await db.insert(schema.medicalServices).values({ organizationId: orgId, name, slug, bookable: name !== 'Laboratoire' }).returning();
-    svc[name] = s.id;
-  }
+  const svc = await syncServiceCatalog(orgId);
   const [svcB] = await db.insert(schema.medicalServices).values({ organizationId: org2.id, name: 'Médecine générale', slug: 'medecine-generale' }).returning();
 
   async function user(name: string, email: string, role: string, organizationId: string | null) {
@@ -73,10 +72,10 @@ export async function seedDemo(opts: { log?: (m: string) => void } = {}) {
   const secretary = await user('Clarisse Nikiéma', 'secretariat@demo.hosco.bf', 'secretary', orgId);
   const pract: Record<string, typeof schema.practitioners.$inferSelect> = {};
   const practDefs = [
-    ['Dr Issa Kaboré', 'dr.kabore@demo.hosco.bf', 'Cardiologie', 'Cardiologue', true],
-    ['Dr Mariam Traoré', 'dr.traore@demo.hosco.bf', 'Médecine générale', 'Médecin généraliste', true],
-    ['Dr Paul Zongo', 'dr.zongo@demo.hosco.bf', 'Médecine générale', 'Médecin généraliste', false],
-    ['Dr Hélène Somé', 'dr.some@demo.hosco.bf', 'Pédiatrie', 'Pédiatre', false],
+    ['Dr Issa Kaboré', 'dr.kabore@demo.hosco.bf', 'medecine-specialisee-1', 'Cardiologue', true],
+    ['Dr Mariam Traoré', 'dr.traore@demo.hosco.bf', 'medecine-generale', 'Médecin généraliste', true],
+    ['Dr Paul Zongo', 'dr.zongo@demo.hosco.bf', 'medecine-generale', 'Médecin généraliste', false],
+    ['Dr Hélène Somé', 'dr.some@demo.hosco.bf', 'pediatrie', 'Pédiatre', false],
   ] as const;
   for (const [name, email, service, specialty, canValidate] of practDefs) {
     const u = await user(name, email, 'practitioner', orgId);
@@ -147,10 +146,28 @@ export async function seedDemo(opts: { log?: (m: string) => void } = {}) {
   const [conv] = await db.insert(schema.conversations).values({ organizationId: orgId, patientId: awa.id, practitionerId: kabore.id, subject: 'Préparation de la consultation' }).returning();
   await db.insert(schema.messages).values({ conversationId: conv.id, senderUserId: kabore.userId, bodyEnc: encryptText('Bonjour, pensez à apporter vos derniers résultats (message de démonstration).')! });
 
+  await syncDemoCatalog(orgId, log, pwd);
   void admin;
   log('Données de démonstration créées (fictives).');
   log(`Mot de passe des comptes de démo : ${DEMO_PASSWORD} — codes de vérification visibles dans /api/dev/mailbox`);
   log('Code d’invitation de démo (Fatimata Sanou, née le 1981-11-20, IPP-000003) : HOSCO-DEMO-2026');
+}
+
+/** Services réels + un professionnel fictif par service réservable qui n'en a pas (idempotent). */
+async function syncDemoCatalog(orgId: string, log: (m: string) => void, pwd?: string) {
+  const ids = await syncServiceCatalog(orgId);
+  const missing = await servicesWithoutPractitioner(orgId, ids);
+  for (const d of DEMO_PRACTITIONERS.filter((p) => missing.has(p.slug))) {
+    const email = `demo.${d.slug}@demo.hosco.bf`;
+    const [already] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email));
+    if (already) continue;
+    pwd ??= await hashPassword(DEMO_PASSWORD);
+    const [u] = await db.insert(schema.users).values({ name: d.name, email, emailVerified: true, role: 'practitioner', organizationId: orgId, twoFactorEnabled: true }).returning();
+    await db.insert(schema.accounts).values({ userId: u.id, accountId: u.id, providerId: 'credential', password: pwd });
+    const [p] = await db.insert(schema.practitioners).values({ organizationId: orgId, userId: u.id, serviceId: ids[d.slug], specialty: d.specialty, title: d.name.startsWith('Dr') ? 'Dr' : '' }).returning();
+    for (let wd = 1; wd <= 5; wd++) await db.insert(schema.practitionerAvailabilities).values({ practitionerId: p.id, weekday: wd, startTime: '08:00', endTime: '12:00' });
+    log(`Professionnel fictif ajouté : ${d.name} (${d.slug})`);
+  }
 }
 
 if (/seed\.(ts|js)$/.test(process.argv[1] ?? '')) {
