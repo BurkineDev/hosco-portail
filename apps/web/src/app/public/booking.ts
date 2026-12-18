@@ -121,7 +121,7 @@ interface Slots { days: { date: string; slots: { startsAt: string; available: bo
 .five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .h { font-size: 20px; font-weight: 800; }
 .choices { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.back, .start { align-self: flex-start; } .cap { text-transform: capitalize; } .day { gap: 8px; }
+.back, .start { align-self: flex-start; } .cap { display: inline-block; } .cap::first-letter { text-transform: uppercase; } .day { gap: 8px; }
 .recap { background: var(--bg); border-radius: 8px; padding: 12px 14px; font-weight: 700; color: var(--ink); }
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .otp { font-size: 20px !important; letter-spacing: .3em; max-width: 220px; }

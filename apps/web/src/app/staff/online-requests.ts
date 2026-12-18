@@ -47,7 +47,7 @@ interface OnlineRequest {
     </section>
   }
 </app-state>`,
-  styles: `.h { font-size: 18px; font-weight: 800; } .cap { text-transform: capitalize; } .match { background: var(--bg); border-radius: 8px; padding: 12px 14px; gap: 6px; } .danger { color: var(--no); }`,
+  styles: `.h { font-size: 18px; font-weight: 800; } .cap { display: inline-block; } .cap::first-letter { text-transform: uppercase; } .match { background: var(--bg); border-radius: 8px; padding: 12px 14px; gap: 6px; } .danger { color: var(--no); }`,
 })
 export class StaffOnlineRequests {
   private api = inject(Api);

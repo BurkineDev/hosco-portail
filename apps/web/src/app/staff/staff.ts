@@ -146,7 +146,7 @@ export class StaffAgenda {
   }
 </app-state>
 <app-staff-agenda />`,
-  styles: `.tiles { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } .tile { text-decoration: none; color: var(--text); display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; text-transform: uppercase; } .tile strong { font-size: 32px; color: var(--ink); } .red { color: var(--red) !important; }`,
+  styles: `.tiles { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } @media (max-width: 700px) { .tiles { grid-template-columns: 1fr 1fr; gap: 10px; } .tile { padding: 14px; font-size: 11px; } .tile strong { font-size: 26px !important; } } .tile { text-decoration: none; color: var(--text); display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; text-transform: uppercase; } .tile strong { font-size: 32px; color: var(--ink); } .red { color: var(--red) !important; }`,
 })
 export class StaffDashboard {
   private api = inject(Api);

@@ -22,7 +22,7 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: 90px;  -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--font); color: var(--text); font-size: 15px; line-height: 1.55; background: var(--white); }
 img { max-width: 100%; display: block; }
 a { color: var(--red); }

@@ -49,10 +49,7 @@ export class PatientShell {
   selector: 'app-patient-dashboard',
   imports: [RouterLink, DateTimePipe, XofPipe, StateView],
   template: `
-<div class="row between">
-  <div><h1 class="page-title">Bonjour {{ firstName() }}</h1><p>Voici un aperçu de votre parcours de soins.</p></div>
-  <a class="btn btn-primary" routerLink="rendez-vous">Prendre rendez-vous</a>
-</div>
+<div><h1 class="page-title">Bonjour {{ firstName() }}</h1><p>Voici un aperçu de votre parcours de soins.</p></div>
 <app-state [loading]="d.loading()" [error]="d.error()" (retry)="d.reload()">
   @if (d.data(); as v) {
     <div class="grid two">
@@ -95,7 +92,7 @@ export class PatientShell {
 .two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .next { background: var(--bordeaux); color: #fff; display: flex; flex-direction: column; gap: 8px; }
 .label { color: #f3d6d6; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
-.when { font-size: 24px; font-weight: 800; text-transform: capitalize; }
+.when { font-size: 24px; font-weight: 800; } .when::first-letter { text-transform: uppercase; }
 .strong { font-weight: 600; } .soft { color: #f3d6d6; font-size: 14px; }
 .btn-light { background: #fff; color: var(--bordeaux); align-self: flex-start; }
 .h { font-size: 17px; font-weight: 800; }

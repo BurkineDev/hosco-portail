@@ -9,9 +9,16 @@ const anon = () => request(getApp());
 let secretary: Agent, kabore: Agent, somePractitionerId: string, cardioId: string;
 const phone = () => `+22670${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`;
 
-async function freePublicSlot(skip = 0, practitionerId = somePractitionerId): Promise<string> {
+async function freePublicSlot(skip = 0, practitionerId = somePractitionerId, freeForIpp?: string): Promise<string> {
   const r = await anon().get('/api/public/slots').query({ practitionerId, days: 14 }).expect(200);
-  const free = r.body.days.flatMap((d: { slots: { startsAt: string; available: boolean }[] }) => d.slots).filter((s: { available: boolean }) => s.available);
+  let free = r.body.days.flatMap((d: { slots: { startsAt: string; available: boolean }[] }) => d.slots).filter((s: { available: boolean }) => s.available);
+  if (freeForIpp) {
+    // Le patient ne doit pas déjà avoir un rendez-vous à ce moment (autres fichiers de test), sinon le rattachement est refusé à juste titre.
+    const busy = (await pool.query(`SELECT a.starts_at, a.ends_at FROM appointments a JOIN patients p ON p.id = a.patient_id
+      WHERE p.ipp = $1 AND a.status IN ('pending','confirmed')`, [freeForIpp])).rows as { starts_at: Date; ends_at: Date }[];
+    const ms = r.body.slotMinutes * 60000;
+    free = free.filter((s: { startsAt: string }) => !busy.some((b) => new Date(s.startsAt) < b.ends_at && new Date(s.startsAt).getTime() + ms > b.starts_at.getTime()));
+  }
   return free[skip].startsAt;
 }
 const lastCode = (email: string) => devOutbox().find((m) => m.to === email && /code de confirmation/.test(m.text))!.text.match(/est : (\d{6})/)![1];
@@ -72,7 +79,7 @@ describe('Demande avec e-mail (code de confirmation)', () => {
 describe('Demande sans e-mail (rappel par le secrétariat)', () => {
   it('est transmise directement ; rattachement à un dossier existant sans le révéler au visiteur', async () => {
     // Le visiteur se présente avec l'identité d'Awa (patiente existante) : la réponse ne révèle rien
-    const startsAt = await freePublicSlot(4);
+    const startsAt = await freePublicSlot(4, somePractitionerId, 'IPP-000001');
     const r = await anon().post('/api/public/appointment-requests').set('Origin', ORIGIN)
       .send({ practitionerId: somePractitionerId, startsAt, lastName: 'Ouédraogo', firstName: 'Awa', birthDate: '1988-03-12', phone: '+226 70 00 00 01', consent: true }).expect(201);
     expect(r.body).toEqual({ requestId: r.body.requestId, status: 'submitted', needsVerification: false, email: null });

@@ -100,7 +100,7 @@ interface Appointment { id: string; startsAt: string; status: string; serviceNam
   styles: `
 .h { font-size: 19px; font-weight: 800; }
 .choices { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.back { align-self: flex-start; } .cap { text-transform: capitalize; } .day { gap: 8px; }
+.back { align-self: flex-start; } .cap { display: inline-block; } .cap::first-letter { text-transform: uppercase; } .day { gap: 8px; }
 .recap { margin: 0; display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: 8px 16px; background: var(--bg); border-radius: 10px; padding: 18px; }
 .recap dt { font-weight: 600; } .recap dd { margin: 0; color: var(--ink); font-weight: 700; }
 .danger { color: var(--no); }`,
